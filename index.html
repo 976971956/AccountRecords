@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本地密码管理器</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-export {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-export:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-import {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-import:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-logout {
+            background: rgba(255, 80, 80, 0.85);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 100, 100, 0.95);
+            transform: translateY(-2px);
+        }
+
+        .user-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-weight: 500;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 24px;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-box h2 {
+            color: #2d3748;
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .login-box p {
+            color: #718096;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            margin-bottom: 12px;
+            transition: border-color 0.2s;
+        }
+
+        .login-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 8px;
+        }
+
+        .login-box button:hover {
+            transform: translateY(-2px);
+        }
+
+        .login-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            background: #f7fafc;
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .login-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 500;
+            color: #718096;
+            transition: all 0.2s;
+        }
+
+        .login-tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .login-msg {
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .login-msg.show { display: block; }
+        .login-msg.error { background: #fff5f5; color: #c53030; }
+        .login-msg.success { background: #f0fff4; color: #2f855a; }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 12px 16px;
+            gap: 12px;
+            min-width: 280px;
+        }
+
+        .search-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            font-family: inherit;
+            font-size: 1rem;
+            color: #2d3748;
+            flex: 1;
+        }
+
+        .search-box input::placeholder {
+            color: #a0aec0;
+        }
+
+        .search-box i {
+            color: #667eea;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        /* Account Card */
+        .account-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .account-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .card-field {
+            margin-bottom: 12px;
+        }
+
+        .card-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #a0aec0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .card-value {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-value span {
+            font-size: 1rem;
+            color: #2d3748;
+            word-break: break-all;
+        }
+
+        .card-value .password {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+            color: #718096;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover {
+            background: #f7fafc;
+            color: #667eea;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .card-actions .btn-action {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+            background: #ebf4ff;
+            color: #4299e1;
+        }
+
+        .btn-edit:hover {
+            background: #bee3f8;
+        }
+
+        .btn-copy {
+            background: #f0fff4;
+            color: #48bb78;
+        }
+
+        .btn-copy:hover {
+            background: #c6f6d5;
+        }
+
+        .btn-delete {
+            background: #fff5f5;
+            color: #fc8181;
+        }
+
+        .btn-delete:hover {
+            background: #fed7d7;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .empty-state i {
+            margin-bottom: 24px;
+            opacity: 0.8;
+        }
+
+        .empty-state h2 {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            opacity: 0.8;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 32px;
+            width: 100%;
+            max-width: 480px;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5rem;
+            color: #2d3748;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            color: #2d3748;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input::placeholder {
+            color: #a0aec0;
+        }
+
+        .password-input-wrapper {
+            position: relative;
+        }
+
+        .password-input-wrapper .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #718096;
+            padding: 4px;
+        }
+
+        .password-input-wrapper .toggle-password:hover {
+            color: #667eea;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        .btn-secondary {
+            background: #f7fafc;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #edf2f7;
+        }
+
+        .btn-danger {
+            background: #fc8181;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #f56565;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            border-left: 4px solid #48bb78;
+        }
+
+        .toast.error {
+            border-left: 4px solid #fc8181;
+        }
+
+        .toast-message {
+            font-weight: 500;
+            color: #2d3748;
+        }
+
+        /* Confirm Dialog */
+        .confirm-dialog {
+            text-align: center;
+        }
+
+        .confirm-dialog p {
+            color: #4a5568;
+            margin-bottom: 24px;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            body {
+                padding: 16px;
+            }
+
+            .header h1 {
+                font-size: 1.75rem;
+            }
+
+            .header-controls {
+                flex-direction: column;
+            }
+
+            .search-box {
+                min-width: 100%;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loginOverlay" class="login-overlay" style="display:none">
+        <div class="login-box">
+            <h2><i data-lucide="shield-check" width="28" height="28"></i> 密码管理器</h2>
+            <p>请登录以访问您的账号数据</p>
+            <div id="loginMsg" class="login-msg"></div>
+            <div class="login-tabs">
+                <div class="login-tab active" data-tab="login" onclick="switchLoginTab('login')">登录</div>
+                <div class="login-tab" data-tab="register" onclick="switchLoginTab('register')">注册</div>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <input type="email" id="loginEmail" placeholder="邮箱地址" required>
+                <input type="password" id="loginPassword" placeholder="密码" required>
+                <button type="submit" id="loginSubmitBtn">登录</button>
+            </form>
+            <p style="margin-top:16px;font-size:0.85rem;color:#a0aec0;text-align:center">
+                注册后会收到确认邮件，请点击邮件中的链接激活账号
+            </p>
+        </div>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <h1>
+                <i data-lucide="shield-check" width="40" height="40"></i>
+                本地密码管理器
+            </h1>
+            <div class="header-controls">
+                <div id="userInfo" class="user-info" style="display:none">
+                    <i data-lucide="user" width="18" height="18"></i>
+                    <span id="userEmail"></span>
+                </div>
+                <button id="logoutBtn" class="btn btn-logout" style="display:none" onclick="handleLogout()">
+                    <i data-lucide="log-out" width="18" height="18"></i>
+                    退出
+                </button>
+                <button class="btn btn-primary" onclick="openAddModal()">
+                    <i data-lucide="plus" width="20" height="20"></i>
+                    添加新账号
+                </button>
+                <button class="btn btn-import" onclick="importAccounts()">
+                    <i data-lucide="upload" width="20" height="20"></i>
+                    导入
+                </button>
+                <button class="btn btn-export" onclick="exportAccountsToFile()">
+                    <i data-lucide="download" width="20" height="20"></i>
+                    导出
+                </button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImportFile(event)">
+                <div class="search-box">
+                    <i data-lucide="search" width="20" height="20"></i>
+                    <input type="text" id="searchInput" placeholder="搜索网站、渠道或用户名..." oninput="filterAccounts()">
+                </div>
+            </div>
+        </header>
+
+        <div id="accountsContainer"></div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="accountModal">
+        <div class="modal">
+            <div class="modal-header">
+                <i data-lucide="key-round" width="28" height="28" style="color: #667eea;"></i>
+                <h2 id="modalTitle">添加新账号</h2>
+            </div>
+            <form id="accountForm" onsubmit="saveAccount(event)">
+                <input type="hidden" id="accountId">
+                <div class="form-group">
+                    <label>网站/应用名称</label>
+                    <input type="text" id="website" placeholder="例如：GitHub" required>
+                </div>
+                <div class="form-group">
+                    <label>渠道名称</label>
+                    <input type="text" id="channel" placeholder="例如：官网、手机端、备用">
+                </div>
+                <div class="form-group">
+                    <label>用户名 / 邮箱</label>
+                    <input type="text" id="username" placeholder="输入用户名或邮箱" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="password" placeholder="输入密码" required>
+                        <button type="button" class="toggle-password" onclick="togglePasswordInput()">
+                            <i data-lucide="eye" width="20" height="20" id="toggleIcon"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal confirm-dialog">
+            <div class="modal-header">
+                <i data-lucide="alert-triangle" width="28" height="28" style="color: #fc8181;"></i>
+                <h2>确认删除</h2>
+            </div>
+            <p>确定要删除这个账号记录吗？此操作无法撤销。</p>
+            <input type="hidden" id="deleteId">
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">取消</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <i data-lucide="check-circle" width="20" height="20" style="color: #48bb78;" id="toastIcon"></i>
+        <span class="toast-message" id="toastMessage"></span>
+    </div>
+
+    <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State
+        let accounts = [];
+        let passwordVisible = {};
+        let currentUser = null;
+
+        // Check if running on Netlify
+        const isNetlify = window.location.hostname.includes('netlify.app') ||
+                          window.location.hostname.includes('netlify.com');
+
+        // Switch login tab
+        function switchLoginTab(tab) {
+            document.querySelectorAll('.login-tab').forEach(t => {
+                t.classList.toggle('active', t.dataset.tab === tab);
+            });
+            const btn = document.getElementById('loginSubmitBtn');
+            btn.textContent = tab === 'login' ? '登录' : '注册';
+            document.getElementById('loginForm').dataset.mode = tab;
+        }
+
+        // Show login message
+        function showLoginMsg(msg, type) {
+            const el = document.getElementById('loginMsg');
+            el.textContent = msg;
+            el.className = 'login-msg show ' + type;
+        }
+
+        // Hide login message
+        function hideLoginMsg() {
+            document.getElementById('loginMsg').className = 'login-msg';
+        }
+
+        // Handle login/register
+        async function handleLogin(e) {
+            e.preventDefault();
+            const mode = document.getElementById('loginForm').dataset.mode || 'login';
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                if (mode === 'register') {
+                    netlifyIdentity.open('signup');
+                    showLoginMsg('请在弹窗中完成注册', 'success');
+                    return;
+                }
+                netlifyIdentity.open('login');
+            } catch (err) {
+                showLoginMsg('登录失败：' + err.message, 'error');
+            }
+        }
+
+        // Setup Identity widget
+        function setupIdentity() {
+            if (!window.netlifyIdentity) return;
+
+            netlifyIdentity.on('init', user => {
+                if (user) {
+                    handleUserLogin(user);
+                } else {
+                    if (isNetlify) {
+                        document.getElementById('loginOverlay').style.display = 'flex';
+                    }
+                    loadAccounts();
+                }
+            });
+
+            netlifyIdentity.on('login', user => {
+                netlifyIdentity.close();
+                handleUserLogin(user);
+            });
+
+            netlifyIdentity.on('logout', () => {
+                handleUserLogout();
+            });
+
+            netlifyIdentity.on('signup', user => {
+                netlifyIdentity.close();
+                showLoginMsg('注册成功！请检查邮箱完成验证', 'success');
+            });
+
+            netlifyIdentity.on('error', err => {
+                showLoginMsg('错误：' + err.message, 'error');
+            });
+
+            netlifyIdentity.init();
+        }
+
+        // Handle user login
+        function handleUserLogin(user) {
+            currentUser = user;
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('userInfo').style.display = 'inline-flex';
+            document.getElementById('logoutBtn').style.display = 'inline-flex';
+            document.getElementById('userEmail').textContent = user.email;
+            lucide.createIcons();
+            accounts = [];
+            loadAccounts();
+        }
+
+        // Handle user logout
+        function handleUserLogout() {
+            currentUser = null;
+            accounts = [];
+            document.getElementById('userInfo').style.display = 'none';
+            document.getElementById('logoutBtn').style.display = 'none';
+            if (isNetlify) {
+                document.getElementById('loginOverlay').style.display = 'flex';
+            }
+            renderAccounts();
+        }
+
+        // Logout handler
+        function handleLogout() {
+            if (window.netlifyIdentity) {
+                netlifyIdentity.logout();
+            } else {
+                handleUserLogout();
+            }
+        }
+
+        // Get auth headers
+        function getAuthHeaders() {
+            if (currentUser && currentUser.token) {
+                return { 'Authorization': 'Bearer ' + currentUser.token };
+            }
+            return {};
+        }
+
+        // Load accounts from cloud or localStorage
+        async function loadAccounts() {
+            if (isNetlify && currentUser) {
+                try {
+                    const res = await fetch('/api/accounts', {
+                        headers: getAuthHeaders()
+                    });
+                    if (res.status === 401) {
+                        handleUserLogout();
+                        return;
+                    }
+                    const data = await res.json();
+                    accounts = data.accounts || [];
+                    renderAccounts();
+                    return;
+                } catch (err) {
+                    console.warn('云端加载失败', err);
+                }
+            }
+
+            if (!isNetlify) {
+                const stored = localStorage.getItem('accounts');
+                if (stored) {
+                    accounts = JSON.parse(stored);
+                }
+            }
+            renderAccounts();
+        }
+
+        // Save accounts to cloud or localStorage
+        async function saveAccountsToStorage() {
+            if (!isNetlify) {
+                localStorage.setItem('accounts', JSON.stringify(accounts));
+            }
+
+            if (isNetlify && currentUser) {
+                try {
+                    await fetch('/api/accounts', {
+                        method: 'POST',
+                        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accounts: accounts })
+                    });
+                } catch (err) {
+                    console.warn('云端保存失败', err);
+                }
+            }
+        }
+
+        // Generate unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Render accounts
+        function renderAccounts(filter = '') {
+            const container = document.getElementById('accountsContainer');
+            const filtered = accounts.filter(acc => {
+                if (!filter) return true;
+                const searchStr = (acc.website + acc.username + (acc.channel || '')).toLowerCase();
+                return searchStr.includes(filter.toLowerCase());
+            });
+
+            if (filtered.length === 0) {
+                if (accounts.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i data-lucide="lock" width="80" height="80"></i>
+                            <h2>还没有记录</h2>
+                            <p>点击上方「添加新账号」开始记录您的密码</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i data-lucide="search-x" width="60" height="60"></i>
+                            <h2>没有找到匹配的结果</h2>
+                            <p>尝试使用其他关键词搜索</p>
+                        </div>
+                    `;
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="cards-grid">
+                    ${filtered.map(acc => `
+                        <div class="account-card" data-id="${acc.id}">
+                            <div class="card-header">
+                                <div class="card-icon">
+                                    <i data-lucide="globe" width="24" height="24"></i>
+                                </div>
+                                <div class="card-title">${escapeHtml(acc.website)}</div>
+                            </div>
+                            ${acc.channel ? `
+                            <div class="card-field">
+                                <div class="card-label">渠道</div>
+                                <div class="card-value">
+                                    <span>${escapeHtml(acc.channel)}</span>
+                                    <button class="icon-btn" onclick="copyToClipboard('${escapeHtml(acc.channel)}')" title="复制">
+                                        <i data-lucide="copy" width="16" height="16"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            ` : ''}
+                            <div class="card-field">
+                                <div class="card-label">用户名</div>
+                                <div class="card-value">
+                                    <span>${escapeHtml(acc.username)}</span>
+                                    <button class="icon-btn" onclick="copyToClipboard('${escapeHtml(acc.username)}')" title="复制">
+                                        <i data-lucide="copy" width="16" height="16"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-field">
+                                <div class="card-label">密码</div>
+                                <div class="card-value">
+                                    <span class="password">${passwordVisible[acc.id] ? escapeHtml(acc.password) : '••••••••'}</span>
+                                    <button class="icon-btn" onclick="togglePassword('${acc.id}')" title="${passwordVisible[acc.id] ? '隐藏' : '显示'}">
+                                        <i data-lucide="${passwordVisible[acc.id] ? 'eye-off' : 'eye'}" width="16" height="16"></i>
+                                    </button>
+                                    <button class="icon-btn" onclick="copyToClipboard('${escapeHtml(acc.password)}')" title="复制">
+                                        <i data-lucide="copy" width="16" height="16"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-action btn-copy" onclick="copyAccountAll('${acc.id}')">
+                                    <i data-lucide="copy" width="16" height="16"></i>
+                                    复制全部
+                                </button>
+                                <button class="btn-action btn-edit" onclick="editAccount('${acc.id}')">
+                                    <i data-lucide="pencil" width="16" height="16"></i>
+                                    编辑
+                                </button>
+                                <button class="btn-action btn-delete" onclick="deleteAccount('${acc.id}')">
+                                    <i data-lucide="trash-2" width="16" height="16"></i>
+                                    删除
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Filter accounts
+        function filterAccounts() {
+            const searchValue = document.getElementById('searchInput').value;
+            renderAccounts(searchValue);
+        }
+
+        // Toggle password visibility
+        function togglePassword(id) {
+            passwordVisible[id] = !passwordVisible[id];
+            renderAccounts(document.getElementById('searchInput').value);
+        }
+
+        // Toggle password input visibility in form
+        function togglePasswordInput() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('toggleIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        // Copy to clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已复制到剪贴板', 'success');
+            }).catch(() => {
+                showToast('复制失败', 'error');
+            });
+        }
+
+        // Show toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.textContent = message;
+            toast.className = `toast ${type}`;
+
+            if (type === 'success') {
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.style.color = '#48bb78';
+            } else {
+                toastIcon.setAttribute('data-lucide', 'x-circle');
+                toastIcon.style.color = '#fc8181';
+            }
+            lucide.createIcons();
+
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Open add modal
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = '添加新账号';
+            document.getElementById('accountForm').reset();
+            document.getElementById('accountId').value = '';
+            document.getElementById('accountModal').classList.add('active');
+        }
+
+        // Edit account
+        function editAccount(id) {
+            const account = accounts.find(acc => acc.id === id);
+            if (!account) return;
+
+            document.getElementById('modalTitle').textContent = '编辑账号';
+            document.getElementById('accountId').value = account.id;
+            document.getElementById('website').value = account.website;
+            document.getElementById('channel').value = account.channel || '';
+            document.getElementById('username').value = account.username;
+            document.getElementById('password').value = account.password;
+            document.getElementById('accountModal').classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('accountModal').classList.remove('active');
+        }
+
+        // Save account
+        function saveAccount(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('accountId').value;
+            const website = document.getElementById('website').value.trim();
+            const channel = document.getElementById('channel').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!website || !username || !password) {
+                showToast('请填写所有必填字段', 'error');
+                return;
+            }
+
+            if (id) {
+                // Update existing
+                const index = accounts.findIndex(acc => acc.id === id);
+                if (index !== -1) {
+                    accounts[index] = { ...accounts[index], website, channel, username, password };
+                    showToast('账号已更新', 'success');
+                }
+            } else {
+                // Add new
+                accounts.unshift({
+                    id: generateId(),
+                    website,
+                    channel,
+                    username,
+                    password,
+                    createdAt: new Date().toISOString()
+                });
+                showToast('账号已添加', 'success');
+            }
+
+            saveAccountsToStorage();
+            renderAccounts(document.getElementById('searchInput').value);
+            closeModal();
+        }
+
+        // Delete account
+        function deleteAccount(id) {
+            document.getElementById('deleteId').value = id;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        // Close delete modal
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('active');
+        }
+
+        // Confirm delete
+        function confirmDelete() {
+            const id = document.getElementById('deleteId').value;
+            accounts = accounts.filter(acc => acc.id !== id);
+            delete passwordVisible[id];
+            saveAccountsToStorage();
+            renderAccounts(document.getElementById('searchInput').value);
+            closeDeleteModal();
+            showToast('账号已删除', 'success');
+        }
+
+        // Copy all info for single account
+        function copyAccountAll(id) {
+            const account = accounts.find(acc => acc.id === id);
+            if (!account) return;
+
+            let text = `网站: ${account.website}\n`;
+            if (account.channel) text += `渠道: ${account.channel}\n`;
+            text += `用户名: ${account.username}\n`;
+            text += `密码: ${account.password}`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已复制该账号全部信息', 'success');
+            }).catch(() => {
+                showToast('复制失败', 'error');
+            });
+        }
+
+        // Close modal on overlay click
+        document.getElementById('accountModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('accountModal')) {
+                closeModal();
+            }
+        });
+
+        document.getElementById('deleteModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('deleteModal')) {
+                closeDeleteModal();
+            }
+        });
+
+        // Close modal on ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeDeleteModal();
+            }
+        });
+
+        // Export all accounts
+        function exportAllAccounts() {
+            if (accounts.length === 0) {
+                showToast('暂无数据可导出', 'error');
+                return;
+            }
+
+            let exportText = '=== 账号密码导出 ===\n';
+            exportText += '导出时间: ' + new Date().toLocaleString('zh-CN') + '\n';
+            exportText += '共 ' + accounts.length + ' 条记录\n';
+            exportText += '========================\n\n';
+
+            accounts.forEach((acc, index) => {
+                exportText += `【${index + 1}】${acc.website}\n`;
+                if (acc.channel) exportText += `渠道: ${acc.channel}\n`;
+                exportText += `用户名: ${acc.username}\n`;
+                exportText += `密码: ${acc.password}\n`;
+                exportText += '------------------------\n\n';
+            });
+
+            exportText += '\n=== 导出结束 ===';
+
+            navigator.clipboard.writeText(exportText).then(() => {
+                showToast('已复制到剪贴板，共 ' + accounts.length + ' 条记录', 'success');
+            }).catch(() => {
+                showToast('复制失败', 'error');
+            });
+        }
+
+        // Export accounts to JSON file
+        async function exportAccountsToFile() {
+            if (accounts.length === 0) {
+                showToast('暂无数据可导出', 'error');
+                return;
+            }
+
+            const data = {
+                exportTime: new Date().toISOString(),
+                version: '1.0',
+                accounts: accounts
+            };
+
+            const fileName = '账号备份_' + new Date().toISOString().slice(0, 10) + '.json';
+            const fileContent = JSON.stringify(data, null, 2);
+
+            if ('showSaveFilePicker' in window) {
+                try {
+                    const fileHandle = await window.showSaveFilePicker({
+                        suggestedName: fileName,
+                        types: [{
+                            description: 'JSON 文件',
+                            accept: { 'application/json': ['.json'] }
+                        }]
+                    });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(fileContent);
+                    await writable.close();
+                    showToast('已导出到所选位置，共 ' + accounts.length + ' 条记录', 'success');
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+
+            if ('showDirectoryPicker' in window) {
+                try {
+                    const dirHandle = await window.showDirectoryPicker();
+                    const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(fileContent);
+                    await writable.close();
+                    showToast('已导出到文件夹，共 ' + accounts.length + ' 条记录', 'success');
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                    showToast('导出失败：' + err.message, 'error');
+                    return;
+                }
+            }
+
+            const blob = new Blob([fileContent], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('已导出，共 ' + accounts.length + ' 条记录', 'success');
+        }
+
+        // Import accounts
+        async function importAccounts() {
+            if ('showOpenFilePicker' in window) {
+                try {
+                    const [fileHandle] = await window.showOpenFilePicker({
+                        types: [{
+                            description: 'JSON 文件',
+                            accept: { 'application/json': ['.json'] }
+                        }]
+                    });
+                    const file = await fileHandle.getFile();
+                    const content = await file.text();
+                    processImportContent(content);
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+            document.getElementById('importFile').click();
+        }
+
+        // Process imported content
+        function processImportContent(content) {
+            try {
+                const data = JSON.parse(content);
+                let importedAccounts = [];
+
+                if (data.accounts && Array.isArray(data.accounts)) {
+                    importedAccounts = data.accounts;
+                } else if (Array.isArray(data)) {
+                    importedAccounts = data;
+                }
+
+                if (importedAccounts.length === 0) {
+                    showToast('文件中没有找到账号数据', 'error');
+                    return;
+                }
+
+                accounts = [...importedAccounts, ...accounts];
+                saveAccountsToStorage();
+                renderAccounts(document.getElementById('searchInput').value);
+                showToast('成功导入 ' + importedAccounts.length + ' 条记录', 'success');
+            } catch (err) {
+                showToast('导入失败：文件格式错误', 'error');
+            }
+        }
+
+        // Handle import file
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                processImportContent(e.target.result);
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Initialize
+        if (isNetlify && window.netlifyIdentity) {
+            setupIdentity();
+        } else {
+            loadAccounts();
+        }
+    </script>
+</body>
+</html>
